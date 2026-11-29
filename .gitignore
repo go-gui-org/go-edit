@@ -71,4 +71,5 @@ deep-dive/
 # Build output (make build-examples)
 build/
 
-
+# codegraph
+.codegraph/
