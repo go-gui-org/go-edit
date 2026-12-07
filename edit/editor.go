@@ -12,16 +12,28 @@ import (
 // EditorCfg configures an Editor widget instance.
 //
 // ID is the focus/state key (must be non-empty and unique per
-// editor instance). Width and Height define the fixed
-// viewport size — the Editor manages scrolling inside this rectangle
-// and never virtualizes through go-gui's Column-scroll mechanism
-// (DrawCanvas caches the full draw output, which defeats line
-// virtualization).
+// editor instance). The Editor manages scrolling inside its own
+// viewport and never virtualizes through go-gui's Column-scroll
+// mechanism (DrawCanvas caches the full draw output, which defeats
+// line virtualization).
+//
+// Sizing selects how each axis of the viewport is set. When Sizing is
+// unset, each axis follows its own dimension: a positive Width or
+// Height fixes that axis at that size, and an axis with no dimension
+// fills. When Sizing is set, it wins.
+//
+// On a Fill axis the editor takes the space its parent gives it, less
+// Padding and SizeBorder, and follows parent resizes. Width or Height
+// on that axis is ignored. Fit is treated as Fixed, because the editor
+// has no content size. For the same reason, a parent that is sized to
+// fit its content gives a Fill axis no space: give that parent a Fill
+// or Fixed size.
 type EditorCfg struct {
 	ID               string
 	Buffer           *buffer.Buffer
 	Width            float32
 	Height           float32
+	Sizing           gui.Sizing
 	Padding          gui.Padding
 	SizeBorder       gui.Border
 	ShowLineNumbers  bool
@@ -159,6 +171,47 @@ func sanitizeDim(x float32) float32 {
 	return x
 }
 
+// editorSizing resolves each axis to Fill or Fixed. An unset
+// cfg.Sizing is Fixed on an axis with a positive dimension and Fill on
+// the others. Fit has no meaning for a widget that scrolls its own
+// content, so it resolves to Fixed.
+//
+// The unset rule reads the caller's Width and Height, so resolve it
+// before sanitizeDim raises a missing dimension to minDimension.
+func editorSizing(cfg EditorCfg) gui.Sizing {
+	var fillW, fillH bool
+	if cfg.Sizing.IsSet() {
+		fillW = cfg.Sizing.Width == gui.SizingFill
+		fillH = cfg.Sizing.Height == gui.SizingFill
+	} else {
+		// Written as a negation so that NaN also counts as missing.
+		fillW = !(cfg.Width > 0)
+		fillH = !(cfg.Height > 0)
+	}
+	switch {
+	case fillW && fillH:
+		return gui.FillFill
+	case fillW:
+		return gui.FillFixed
+	case fillH:
+		return gui.FixedFill
+	}
+	return gui.FixedFixed
+}
+
+// fixedDims returns the size to put on a layout node. A Fill axis
+// gets 0, so go-gui takes the size from the parent alone.
+func fixedDims(cfg EditorCfg) (w, h float32) {
+	s := editorSizing(cfg)
+	if s.Width == gui.SizingFixed {
+		w = cfg.Width
+	}
+	if s.Height == gui.SizingFixed {
+		h = cfg.Height
+	}
+	return w, h
+}
+
 // digitCount returns the number of decimal digits in n.
 // Zero-alloc alternative to len(strconv.Itoa(n)).
 func digitCount(n int) int {
@@ -176,14 +229,25 @@ func digitCount(n int) int {
 // Editor returns a go-gui View rendering a scrollable monospace
 // code editor backed by cfg.Buffer. If cfg.Buffer is nil, an empty
 // buffer is installed so the widget never nil-derefs. Width and
-// Height are clamped to a safe range.
+// Height are clamped to a safe range. See EditorCfg.Sizing for how
+// the viewport size is set.
 func Editor(cfg EditorCfg) gui.View {
+	return newEditor(cfg, &editorFrameData{})
+}
+
+// newEditor is Editor with a caller-supplied frame, so tests can read
+// the per-frame values after a real layout pass.
+func newEditor(cfg EditorCfg, frame *editorFrameData) gui.View {
 	if cfg.Buffer == nil {
 		cfg.Buffer = buffer.New()
 	}
+	// Pin the sizing first: sanitizeDim below turns a missing
+	// dimension into minDimension, which would then read as Fixed.
+	sizing := editorSizing(cfg)
+	cfg.Sizing = sizing
 	cfg.Width = sanitizeDim(cfg.Width)
 	cfg.Height = sanitizeDim(cfg.Height)
-	frame := &editorFrameData{}
+	width, height := fixedDims(cfg)
 
 	a11yLabel := editorA11YLabel(cfg)
 	a11yDesc := strconv.Itoa(cfg.Buffer.LineCount()) + " lines"
@@ -196,8 +260,9 @@ func Editor(cfg EditorCfg) gui.View {
 	canvasID := "edit.canvas." + cfg.ID
 	canvas := gui.DrawCanvas(gui.DrawCanvasCfg{
 		ID:            canvasID,
-		Width:         cfg.Width,
-		Height:        cfg.Height,
+		Width:         width,
+		Height:        height,
+		Sizing:        sizing,
 		Clip:          true,
 		A11YCfg:       gui.A11YCfg{A11YLabel: a11yLabel, A11YDescription: a11yDesc},
 		OnDraw:        editorOnDraw(cfg, frame),
@@ -207,33 +272,25 @@ func Editor(cfg EditorCfg) gui.View {
 
 	// Cursor overlay: a separate DrawCanvas with empty ID
 	// (cache-bypass) so its contents re-tessellate every frame.
-	// Wrapped in a floating Column anchored to the editor root's
-	// top-left so it sits exactly over the main canvas. The main
-	// canvas keeps its tessellation cache untouched across blink
-	// transitions, while this tiny overlay (a few rects) repaints
-	// freely. The wrapper is not focusable and has no event handlers
-	// so mouse clicks fall through to the main canvas underneath.
+	// It is the top layer of the root Stack, so it sits exactly over
+	// the main canvas and takes the same size. The main canvas keeps
+	// its tessellation cache untouched across blink transitions,
+	// while this tiny overlay (a few rects) repaints freely. It has
+	// no event handlers, so mouse clicks fall through to the main
+	// canvas underneath.
 	cursorCanvas := gui.DrawCanvas(gui.DrawCanvasCfg{
 		ID:     "",
-		Width:  cfg.Width,
-		Height: cfg.Height,
+		Width:  width,
+		Height: height,
+		Sizing: sizing,
 		Clip:   true,
 		OnDraw: editorOnDrawCursor(cfg, frame),
 	})
-	cursorOverlay := gui.Column(gui.ContainerCfg{
-		Width:       cfg.Width,
-		Height:      cfg.Height,
-		Sizing:      gui.FixedFixed,
-		Padding:     cfg.Padding,
-		SizeBorder:  cfg.SizeBorder,
-		Float:       true,
-		FloatAnchor: gui.FloatTopLeft,
-		FloatTieOff: gui.FloatTopLeft,
-		Content:     []gui.View{cursorCanvas},
-	})
 
-	return gui.Column(editorRootCfg(
-		cfg, frame, a11yLabel, []gui.View{canvas, cursorOverlay}))
+	// The main canvas must stay the first child: AmendLayout reads
+	// the viewport size and canvas origin from it.
+	return gui.Stack(editorRootCfg(
+		cfg, frame, a11yLabel, []gui.View{canvas, cursorCanvas}))
 }
 
 // editorRootCfg builds the config of the focusable root container.
@@ -247,6 +304,7 @@ func editorRootCfg(
 	if cfg.ReadOnly {
 		a11yState = gui.AccessStateReadOnly
 	}
+	width, height := fixedDims(cfg)
 	return gui.ContainerCfg{
 		ID:        cfg.ID,
 		Focusable: true,
@@ -258,9 +316,9 @@ func editorRootCfg(
 		// composition (go-gui #393). The preedit and commit paths are
 		// in updateIMEState and editorOnChar.
 		AcceptsTextInput: !cfg.ReadOnly,
-		Width:            cfg.Width,
-		Height:           cfg.Height,
-		Sizing:           gui.FixedFixed,
+		Width:            width,
+		Height:           height,
+		Sizing:           editorSizing(cfg),
 		Padding:          cfg.Padding,
 		SizeBorder:       cfg.SizeBorder,
 		Clip:             true,

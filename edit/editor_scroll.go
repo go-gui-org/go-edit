@@ -20,7 +20,7 @@ func clampScroll(st *editorState, cfg EditorCfg, frame *editorFrameData, lh floa
 	if total <= 0 {
 		total = cfg.Buffer.LineCount()
 	}
-	maxScroll := float32(total)*lh - cfg.Height
+	maxScroll := float32(total)*lh - frame.viewH
 	if maxScroll < 0 {
 		maxScroll = 0
 	}
@@ -46,7 +46,7 @@ func clampScrollX(st *editorState, maxScrollX float32) {
 }
 
 func ensureCursorVisible(st *editorState, frame *editorFrameData, cfg EditorCfg) {
-	viewportH := cfg.Height
+	viewportH := frame.viewH
 	if !frame.valid || frame.lineHeight <= 0 {
 		return
 	}
@@ -87,7 +87,7 @@ func ensureCursorVisible(st *editorState, frame *editorFrameData, cfg EditorCfg)
 	if !frame.wrapActive && st.Measurer != nil {
 		lb := cfg.Buffer.Line(p.Cursor.Line)
 		cursorX := st.Measurer.XForColumn(lb, p.Cursor.ByteCol)
-		textAreaW := cfg.Width - frame.gutterW - frame.padLeft
+		textAreaW := frame.viewW - frame.gutterW - frame.padLeft
 		if textAreaW > 0 {
 			if cursorX < st.ScrollX+cursorScrollPad {
 				st.ScrollX = cursorX - cursorScrollPad

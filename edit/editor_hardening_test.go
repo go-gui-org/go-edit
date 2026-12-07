@@ -79,7 +79,7 @@ func TestSanitizeDim_ClampsEdgeValues(t *testing.T) {
 func TestClampScroll_NaNIn(t *testing.T) {
 	cfg := EditorCfg{Buffer: mkBuf("a\nb\nc"), Height: 10}
 	st := editorState{ScrollY: float32(math.NaN())}
-	clampScroll(&st, cfg, &editorFrameData{}, 10)
+	clampScroll(&st, cfg, &editorFrameData{viewH: cfg.Height}, 10)
 	if st.ScrollY != 0 || st.ScrollY != st.ScrollY {
 		t.Errorf("ScrollY=%v want 0", st.ScrollY)
 	}
@@ -88,7 +88,7 @@ func TestClampScroll_NaNIn(t *testing.T) {
 func TestClampScroll_ZeroLineHeight(t *testing.T) {
 	cfg := EditorCfg{Buffer: mkBuf("a\nb"), Height: 10}
 	st := editorState{ScrollY: 500}
-	clampScroll(&st, cfg, &editorFrameData{}, 0)
+	clampScroll(&st, cfg, &editorFrameData{viewH: cfg.Height}, 0)
 	if st.ScrollY != 0 {
 		t.Errorf("ScrollY=%v want 0", st.ScrollY)
 	}
@@ -98,8 +98,8 @@ func TestClampScroll_ZeroLineHeight(t *testing.T) {
 
 func TestEnsureCursorVisible_NaNViewport(t *testing.T) {
 	st := editorState{ScrollY: 42}
-	fr := &editorFrameData{lineHeight: 10, valid: true}
-	ensureCursorVisible(&st, fr, EditorCfg{Buffer: buffer.New(), Height: float32(math.NaN())})
+	fr := &editorFrameData{lineHeight: 10, valid: true, viewH: float32(math.NaN())}
+	ensureCursorVisible(&st, fr, EditorCfg{Buffer: buffer.New()})
 	if st.ScrollY != 42 {
 		t.Errorf("ScrollY=%v want 42 (unchanged)", st.ScrollY)
 	}
@@ -107,8 +107,8 @@ func TestEnsureCursorVisible_NaNViewport(t *testing.T) {
 
 func TestEnsureCursorVisible_ZeroViewport(t *testing.T) {
 	st := editorState{ScrollY: 42}
-	fr := &editorFrameData{lineHeight: 10, valid: true}
-	ensureCursorVisible(&st, fr, EditorCfg{Buffer: buffer.New(), Height: 0})
+	fr := &editorFrameData{lineHeight: 10, valid: true, viewH: 0}
+	ensureCursorVisible(&st, fr, EditorCfg{Buffer: buffer.New()})
 	if st.ScrollY != 42 {
 		t.Errorf("ScrollY=%v want 42 (unchanged)", st.ScrollY)
 	}

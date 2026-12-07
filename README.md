@@ -77,6 +77,27 @@ view := edit.Editor(edit.EditorCfg{
 `Editor` returns a `gui.View` and fits into any go-gui layout. Multiple editors
 per window are supported; each is keyed by `IDFocus`.
 
+### Sizing
+
+By default the editor fills the space its parent gives it. Set `Width` or
+`Height` to fix that axis:
+
+```go
+// Fills the width of the parent, 400 px high.
+edit.Editor(edit.EditorCfg{
+    ID:     "editor",
+    Buffer: buf,
+    Height: 400,
+})
+```
+
+Set `Sizing` to override this rule. For example, `gui.FillFill` fills both axes
+and ignores `Width` and `Height`.
+
+The editor has no content size of its own. A parent that is sized to fit its
+content, such as a `gui.Column` with no `Sizing`, gives a filling editor no
+space. Give that parent a Fill or Fixed size.
+
 ### Running the example
 
 ```

@@ -308,9 +308,6 @@ func mainView(w *gui.Window) gui.View {
 	// "[modified]". Explicit syncTitle calls cover file ops.
 	syncTitle(w, s)
 
-	editorW := float32(ww)
-	editorH := float32(wh) - statusBarH
-
 	var decos []buffer.DecorationProvider
 	if s.HL != nil {
 		s.decosBuf[0] = s.HL
@@ -324,8 +321,7 @@ func mainView(w *gui.Window) gui.View {
 	editorView := edit.Editor(edit.EditorCfg{
 		ID:               focusEditor,
 		Buffer:           s.Buf,
-		Width:            editorW,
-		Height:           editorH,
+		Sizing:           gui.FillFill, // take what the status bar leaves
 		Padding:          gui.NoPadding,
 		SizeBorder:       gui.NoBorder,
 		ShowLineNumbers:  s.ShowLineNumbers,

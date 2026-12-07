@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- **The editor can fill its parent (#91).** An editor with no `Width` or
+  `Height` now takes the space its parent gives it, and follows resizes. A
+  positive `Width` or `Height` still fixes that axis, so existing callers see no
+  change. The new `EditorCfg.Sizing` field overrides this rule. The editor root
+  is now a `gui.Stack`, and the cursor overlay is no longer a float.
+
 ### Changed
 
 - **Bump go-gui v0.99.1 to v0.100.0 and go-glyph v1.29.2 to v1.29.3.**

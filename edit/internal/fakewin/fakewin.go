@@ -23,12 +23,16 @@ const (
 // in-memory clipboard installed.
 func New() *gui.Window {
 	w := &gui.Window{}
-	w.SetTextMeasurer(&fakeMeasurer{})
+	Install(w)
 	var clip string
 	w.SetClipboardFn(func(s string) { clip = s })
 	w.SetClipboardGetFn(func() string { return clip })
 	return w
 }
+
+// Install puts the deterministic measurer on w. Tests that need
+// the real layout pipeline use it on a gui.NewTestWindow.
+func Install(w *gui.Window) { w.SetTextMeasurer(&fakeMeasurer{}) }
 
 // NewKeyEvent builds a key-down event.
 func NewKeyEvent(code gui.KeyCode, mods gui.Modifier) *gui.Event {

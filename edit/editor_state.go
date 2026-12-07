@@ -78,7 +78,11 @@ type editorFrameData struct {
 	lineHeight float32
 	gutterW    float32
 	padLeft    float32 // padding between gutter and text
-	valid      bool    // set true by AmendLayout; OnDraw no-ops if false
+	// viewW and viewH are the viewport size. All scroll, wrap, and
+	// hit-test math reads these, never cfg.Width or cfg.Height, which
+	// mean nothing on a Fill axis.
+	viewW, viewH float32
+	valid        bool // set true by AmendLayout; OnDraw no-ops if false
 
 	// Sticky scroll height (transient per-frame).
 	stickyH float32

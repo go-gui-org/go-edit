@@ -49,6 +49,9 @@ func editorAmendLayout(cfg EditorCfg, frame *editorFrameData) func(gui.EventCtx)
 	return func(ctx gui.EventCtx) {
 		checkDoubleMount(frame, ctx.Layout, ctx.Window)
 		frame.imeCommitted = false
+		// First, so every step below (and the early return) sees the
+		// current viewport.
+		updateViewport(cfg, ctx.Layout, frame)
 		st := loadState(ctx.Window, cfg.ID)
 		if st.Measurer != nil {
 			st.Measurer.InvalidateCache()
@@ -103,7 +106,7 @@ func editorAmendLayout(cfg EditorCfg, frame *editorFrameData) func(gui.EventCtx)
 		wrapActive := resolveBoolOverride(cfg.LineWrap, st.WrapOverride)
 		frame.wrapActive = wrapActive
 		if wrapActive {
-			frame.wrapWidth = cfg.Width - gutterW - advance/2
+			frame.wrapWidth = frame.viewW - gutterW - advance/2
 			if frame.wrapWidth < advance {
 				frame.wrapWidth = advance
 			}
@@ -122,7 +125,7 @@ func editorAmendLayout(cfg EditorCfg, frame *editorFrameData) func(gui.EventCtx)
 		// content width so AmendLayout doesn't clamp away the
 		// cursorScrollPad margin that ensureCursorVisible set
 		// during the preceding EventFn pass.
-		textAreaW := cfg.Width - gutterW - advance/2
+		textAreaW := frame.viewW - gutterW - advance/2
 		if wrapActive || textAreaW <= 0 {
 			st.ScrollX = 0
 		} else {
@@ -221,6 +224,29 @@ func executePendingAction(
 		}
 	}
 	ensureCursorVisible(st, frame, cfg)
+}
+
+// updateViewport sets the viewport size for this frame. A Fixed axis
+// uses the cfg size. A Fill axis uses the size that go-gui gave the
+// main canvas; AmendLayout runs after positioning, so it is final.
+// A parent resize therefore takes effect on the same frame.
+func updateViewport(
+	cfg EditorCfg, layout *gui.Layout, frame *editorFrameData,
+) {
+	frame.viewW = sanitizeDim(cfg.Width)
+	frame.viewH = sanitizeDim(cfg.Height)
+	if layout == nil || len(layout.Children) == 0 ||
+		layout.Children[0].Shape == nil {
+		return
+	}
+	s := layout.Children[0].Shape
+	sizing := editorSizing(cfg)
+	if sizing.Width == gui.SizingFill {
+		frame.viewW = sanitizeDim(s.Width)
+	}
+	if sizing.Height == gui.SizingFill {
+		frame.viewH = sanitizeDim(s.Height)
+	}
 }
 
 // updateCanvasOrigin captures the canvas position from the layout

@@ -103,10 +103,10 @@ func editorOnKeyDown(cfg EditorCfg, frame *editorFrameData) func(gui.EventCtx) {
 	}
 	// Page actions need frame for viewport height.
 	for _, a := range []Action{
-		pageAction("cursor.pageup", moveUp, false, cfg, frame),
-		pageAction("cursor.pagedown", moveDown, false, cfg, frame),
-		pageAction("select.pageup", moveUp, true, cfg, frame),
-		pageAction("select.pagedown", moveDown, true, cfg, frame),
+		pageAction("cursor.pageup", moveUp, false, frame),
+		pageAction("cursor.pagedown", moveDown, false, frame),
+		pageAction("select.pageup", moveUp, true, frame),
+		pageAction("select.pagedown", moveDown, true, frame),
 	} {
 		actions[a.ID] = a
 	}
@@ -130,7 +130,7 @@ func editorOnKeyDown(cfg EditorCfg, frame *editorFrameData) func(gui.EventCtx) {
 		// Overlay intercepts: help and find bar get first crack.
 		if st.HelpActive {
 			handleHelpKey(&st, ctx.Event, frame.lineHeight,
-				cfg.Height, frame.helpEntries)
+				frame.viewH, frame.helpEntries)
 			resetBlink(cfg, &st)
 			storeState(ctx.Window, cfg.ID, st)
 			ctx.Event.IsHandled = true
