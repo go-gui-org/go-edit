@@ -167,8 +167,8 @@ func editorOnClick(
 
 		// Vertical scrollbar click: jump to proportion or drag thumb.
 		if scrollbarVisible(cfg.Scrollbar, frame.totalVisRows,
-			frame.lineHeight, cfg.Height) &&
-			ctx.Event.MouseX >= cfg.Width-scrollbarWidth {
+			frame.lineHeight, frame.viewH) &&
+			ctx.Event.MouseX >= frame.viewW-scrollbarWidth {
 			handleScrollbarClick(cfg, frame, &st, ctx.Event, ctx.Window)
 			storeState(ctx.Window, cfg.ID, st)
 			ctx.Consume()
@@ -176,10 +176,10 @@ func editorOnClick(
 		}
 
 		// Horizontal scrollbar click.
-		textAreaW := cfg.Width - frame.gutterW - frame.padLeft
+		textAreaW := frame.viewW - frame.gutterW - frame.padLeft
 		if scrollbarHorizVisible(cfg.Scrollbar, frame.wrapActive,
 			frame.maxContentW, textAreaW) &&
-			ctx.Event.MouseY >= cfg.Height-scrollbarWidth {
+			ctx.Event.MouseY >= frame.viewH-scrollbarWidth {
 			handleHorizScrollbarClick(cfg, frame, &st, ctx.Event, ctx.Window)
 			storeState(ctx.Window, cfg.ID, st)
 			ctx.Consume()
@@ -289,8 +289,8 @@ func startDrag(cfg EditorCfg, frame *editorFrameData, w *gui.Window) {
 		var delta float32
 		if lastLocalY < 0 {
 			delta = lastLocalY * dragScrollSpeedFactor
-		} else if lastLocalY > cfg.Height {
-			delta = (lastLocalY - cfg.Height) * dragScrollSpeedFactor
+		} else if lastLocalY > frame.viewH {
+			delta = (lastLocalY - frame.viewH) * dragScrollSpeedFactor
 		} else {
 			w.AnimationRemove(animIDEditorDragScroll)
 			return
@@ -315,7 +315,7 @@ func startDrag(cfg EditorCfg, frame *editorFrameData, w *gui.Window) {
 			dragUpdate(lastLocalX, lastLocalY, -1, ctx.Window)
 
 			outside := lastLocalY < 0 ||
-				lastLocalY > cfg.Height
+				lastLocalY > frame.viewH
 			if outside && !ctx.Window.HasAnimation(
 				animIDEditorDragScroll) {
 				ctx.Window.AnimationAdd(&gui.Animate{
@@ -351,9 +351,9 @@ func handleScrollbarClick(
 	if lh <= 0 {
 		return
 	}
-	trackH := cfg.Height
+	trackH := frame.viewH
 	thumbY, thumbH, hasThumb := scrollbarGeometry(
-		frame.totalVisRows, lh, cfg.Height, st.ScrollY, trackH)
+		frame.totalVisRows, lh, frame.viewH, st.ScrollY, trackH)
 
 	clickY := e.MouseY
 
@@ -363,7 +363,7 @@ func handleScrollbarClick(
 	} else {
 		// Click on track: jump to that proportion of maxScroll.
 		contentH := float32(frame.totalVisRows) * lh
-		maxScroll := contentH - cfg.Height
+		maxScroll := contentH - frame.viewH
 		if maxScroll > 0 {
 			st.ScrollY = clickY / trackH * maxScroll
 			clampScroll(st, cfg, frame, lh)
@@ -381,7 +381,7 @@ func handleHorizScrollbarClick(
 	e *gui.Event,
 	w *gui.Window,
 ) {
-	textAreaW := cfg.Width - frame.gutterW - frame.padLeft
+	textAreaW := frame.viewW - frame.gutterW - frame.padLeft
 	if textAreaW <= 0 {
 		return
 	}
@@ -389,9 +389,9 @@ func handleHorizScrollbarClick(
 	maxScrollX := max(contentW-textAreaW, 0)
 
 	vertVisible := scrollbarVisible(cfg.Scrollbar,
-		frame.totalVisRows, frame.lineHeight, cfg.Height)
+		frame.totalVisRows, frame.lineHeight, frame.viewH)
 	trackX := frame.gutterW
-	trackW := cfg.Width - trackX
+	trackW := frame.viewW - trackX
 	if vertVisible {
 		trackW -= scrollbarWidth
 	}
@@ -428,15 +428,15 @@ func startHorizScrollbarDrag(
 			if lx != lx { // NaN
 				return
 			}
-			textAreaW := cfg.Width - frame.gutterW - frame.padLeft
+			textAreaW := frame.viewW - frame.gutterW - frame.padLeft
 			if textAreaW <= 0 {
 				return
 			}
 			contentW := frame.maxContentW + cursorScrollPad
 			maxScrollX := max(contentW-textAreaW, 0)
 			vertVisible := scrollbarVisible(cfg.Scrollbar,
-				frame.totalVisRows, frame.lineHeight, cfg.Height)
-			trackW := cfg.Width - frame.gutterW
+				frame.totalVisRows, frame.lineHeight, frame.viewH)
+			trackW := frame.viewW - frame.gutterW
 			if vertVisible {
 				trackW -= scrollbarWidth
 			}
@@ -482,15 +482,15 @@ func startScrollbarDrag(
 			if lh <= 0 {
 				return
 			}
-			trackH := cfg.Height
+			trackH := frame.viewH
 			_, thumbH, hasThumb := scrollbarGeometry(
-				frame.totalVisRows, lh, cfg.Height, 0, trackH)
+				frame.totalVisRows, lh, frame.viewH, 0, trackH)
 			if !hasThumb {
 				return
 			}
 			thumbRange := trackH - thumbH
 			contentH := float32(frame.totalVisRows) * lh
-			maxScroll := contentH - cfg.Height
+			maxScroll := contentH - frame.viewH
 			if thumbRange <= 0 || maxScroll <= 0 {
 				return
 			}
@@ -528,7 +528,7 @@ func editorOnMouseScroll(cfg EditorCfg, frame *editorFrameData) func(gui.EventCt
 			if dy != 0 {
 				st.HelpScrollY -= dy * frame.lineHeight * 3
 				clampHelpScroll(&st, frame.helpEntries,
-					frame.lineHeight, cfg.Height)
+					frame.lineHeight, frame.viewH)
 			}
 			storeState(ctx.Window, cfg.ID, st)
 			ctx.Consume()
@@ -546,7 +546,7 @@ func editorOnMouseScroll(cfg EditorCfg, frame *editorFrameData) func(gui.EventCt
 				adv = 8
 			}
 			st.ScrollX += dx * adv * 3
-			textAreaW := cfg.Width - frame.gutterW - frame.padLeft
+			textAreaW := frame.viewW - frame.gutterW - frame.padLeft
 			maxScrollX := max(frame.maxContentW+cursorScrollPad-textAreaW, 0)
 			clampScrollX(&st, maxScrollX)
 		}

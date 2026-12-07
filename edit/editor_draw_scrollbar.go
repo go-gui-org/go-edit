@@ -13,25 +13,24 @@ func drawScrollbar(
 	rt *resolvedTheme,
 ) {
 	lh := frame.lineHeight
-	textAreaW := cfg.Width - frame.gutterW - frame.padLeft
+	textAreaW := frame.viewW - frame.gutterW - frame.padLeft
 
 	vertVisible := scrollbarVisible(cfg.Scrollbar,
-		frame.totalVisRows, lh, cfg.Height)
+		frame.totalVisRows, lh, frame.viewH)
 	horizVisible := scrollbarHorizVisible(cfg.Scrollbar,
 		frame.wrapActive, frame.maxContentW, textAreaW)
 
 	if vertVisible {
-		drawVertScrollbar(dc, cfg, frame, rt, horizVisible)
+		drawVertScrollbar(dc, frame, rt, horizVisible)
 	}
 	if horizVisible {
-		drawHorizScrollbar(dc, cfg, frame, rt, vertVisible)
+		drawHorizScrollbar(dc, frame, rt, vertVisible)
 	}
 }
 
 // drawVertScrollbar draws the vertical bar on the right edge.
 func drawVertScrollbar(
 	dc *gui.DrawContext,
-	cfg EditorCfg,
 	frame *editorFrameData,
 	rt *resolvedTheme,
 	horizVisible bool,
@@ -49,7 +48,7 @@ func drawVertScrollbar(
 
 	thumbY, thumbH, hasThumb := scrollbarGeometry(
 		frame.totalVisRows, frame.lineHeight,
-		cfg.Height, frame.state.ScrollY, trackH)
+		frame.viewH, frame.state.ScrollY, trackH)
 	if hasThumb {
 		dc.FilledRoundedRect(trackX+1, thumbY+1,
 			scrollbarWidth-2, thumbH-2, 3, rt.scrollbarThumb)
@@ -61,7 +60,6 @@ func drawVertScrollbar(
 // corresponds only to the scrollable text area.
 func drawHorizScrollbar(
 	dc *gui.DrawContext,
-	cfg EditorCfg,
 	frame *editorFrameData,
 	rt *resolvedTheme,
 	vertVisible bool,
@@ -78,7 +76,7 @@ func drawHorizScrollbar(
 
 	dc.FilledRect(trackX, trackY, trackW, scrollbarWidth, rt.scrollbarTrack)
 
-	textAreaW := cfg.Width - frame.gutterW - frame.padLeft
+	textAreaW := frame.viewW - frame.gutterW - frame.padLeft
 	contentW := frame.maxContentW + cursorScrollPad
 	// Reuse scrollbarGeometry: map content→track as if each pixel
 	// is one "row" and the viewport is textAreaW "rows".

@@ -456,7 +456,6 @@ func pageAction(
 	id string,
 	moveFn func(*CursorState, *buffer.Buffer, int),
 	preservesAnchor bool,
-	cfg EditorCfg,
 	frame *editorFrameData,
 ) Action {
 	isDown := id == "cursor.pagedown" || id == "select.pagedown"
@@ -465,7 +464,7 @@ func pageAction(
 		PerCursor:       true,
 		PreservesAnchor: preservesAnchor,
 		Execute: func(_ EditorCfg, st *editorState, buf *buffer.Buffer, _ *gui.Window) {
-			n := pageLines(frame, cfg.Height)
+			n := pageLines(frame, frame.viewH)
 			p := st.primary()
 			if !frame.wrapActive {
 				moveFn(p, buf, n)

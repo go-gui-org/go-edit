@@ -50,13 +50,10 @@ func main() {
 	}
 	buf.EnableUndo(nil)
 
-	view := func(w *gui.Window) gui.View {
-		ww, wh := w.WindowSize()
+	view := func(_ *gui.Window) gui.View {
 		return edit.Editor(edit.EditorCfg{
 			ID:              focusEditor,
 			Buffer:          buf,
-			Width:           float32(ww),
-			Height:          float32(wh),
 			ShowLineNumbers: true,
 		})
 	}

@@ -308,10 +308,10 @@ func TestPageAction_WrapMovesVisualRows(t *testing.T) {
 		wrapActive: true,
 		wrapWidth:  80,
 		lineHeight: 16,
+		viewH:      32,
 	}
 	// Page size = 32px / 16px = 2 visual rows.
-	a := pageAction("cursor.pagedown", moveDown, false,
-		EditorCfg{Height: 32}, frame)
+	a := pageAction("cursor.pagedown", moveDown, false, frame)
 	a.Execute(EditorCfg{}, &st, buf, nil)
 	// 2 visual rows down from sub-row 0: → sub-row 1, → sub-row 2.
 	if st.Cursors[0].Cursor.Line != 0 {
