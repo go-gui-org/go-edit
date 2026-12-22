@@ -12,7 +12,7 @@
 
 ### Changed
 
-- **Bump go-gui v0.99.1 to v0.101.0 and go-glyph v1.29.2 to v1.31.0.** Also bump
+- **Bump go-gui v0.99.1 to v0.102.0 and go-glyph v1.29.2 to v1.31.0.** Also bump
   `golang.org/x/text` to v0.45.0, the indirect modules, and the pinned
   golangci-lint to v2.16.0.
 
